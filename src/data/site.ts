@@ -75,7 +75,7 @@ export const GAMES: GameListing[] = [
 		href: "https://mathblaster.sockeyegames.org",
 		skills: "Times tables, number fluency, keyboard skills",
 		art: "/images/games/mathblaster.webp",
-		accent: "#4ecad4",
+		accent: "#3df0ff",
 	},
 	{
 		id: "pharoahs-tomb",
