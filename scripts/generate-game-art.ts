@@ -81,6 +81,10 @@ const TASKS: ArtTask[] = [
 		slug: "zombie-canyon",
 		from: "scripts/art-sources/zombie-canyon.jpg",
 	},
+	{
+		slug: "mathblaster",
+		prompt: `${STYLE} A cheerful cartoon starfighter skimming between glowing teal and magenta skyscrapers at a bright sunset. Soft warm sky, rounded vector-wireframe ship with friendly lights, sparkly rain, inviting arcade adventure over a colourful city canyon. Playful science-fiction, never dark or scary.`,
+	},
 ];
 
 // Only the fal.ai-generated tasks need a key; imports from game repos don't.

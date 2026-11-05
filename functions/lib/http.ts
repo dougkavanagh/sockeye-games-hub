@@ -92,6 +92,11 @@ export function allowedOrigins(env: Env, request: Request): string[] {
 		"https://peptidy.sockeyegames.org",
 		"https://zombie-canyon.pages.dev",
 		"https://zombie-canyon.sockeyegames.org",
+		"https://mathblaster.pages.dev",
+		"https://mathblaster-e6p.pages.dev",
+		"https://mathblaster.sockeyegames.org",
+		"http://localhost:5173",
+		"http://127.0.0.1:5173",
 	];
 	const extra = (env.ALLOWED_ORIGINS ?? "")
 		.split(",")

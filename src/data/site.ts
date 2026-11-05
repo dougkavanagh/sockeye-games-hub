@@ -67,6 +67,17 @@ export const GAMES: GameListing[] = [
 		accent: "#e6a44f",
 	},
 	{
+		id: "mathblaster",
+		title: "Mathblaster",
+		tagline:
+			"The city never pauses. Lock the product, fire, keep the sky clear.",
+		status: "preview",
+		href: "https://mathblaster.sockeyegames.org",
+		skills: "Times tables, number fluency, keyboard skills",
+		art: "/images/games/mathblaster.webp",
+		accent: "#4ecad4",
+	},
+	{
 		id: "pharoahs-tomb",
 		title: "Pharoah's Tomb",
 		tagline:
