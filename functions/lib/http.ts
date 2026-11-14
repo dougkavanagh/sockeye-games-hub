@@ -97,6 +97,10 @@ export function allowedOrigins(env: Env, request: Request): string[] {
 		"https://mathblaster.sockeyegames.org",
 		"https://moneytimes.dougkavanagh.workers.dev",
 		"https://moneytimes.sockeyegames.org",
+		"https://graphical.dougkavanagh.workers.dev",
+		"https://graphical.sockeyegames.org",
+		"http://localhost:5185",
+		"http://127.0.0.1:5185",
 		"http://localhost:5173",
 		"http://127.0.0.1:5173",
 	];

@@ -89,6 +89,17 @@ export const GAMES: GameListing[] = [
 		accent: "#f5b841",
 	},
 	{
+		id: "graphical",
+		title: "Graphical",
+		tagline:
+			"Recreate Cartesian graphs by snapping together equations, points, and AND/OR constraints.",
+		status: "preview",
+		href: "https://graphical.sockeyegames.org",
+		skills: "Algebra, linear & quadratic graphs, domain & range",
+		art: "/images/games/graphical.webp",
+		accent: "#38bdf8",
+	},
+	{
 		id: "pharoahs-tomb",
 		title: "Pharoah's Tomb",
 		tagline:

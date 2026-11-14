@@ -15,6 +15,7 @@ export const GAME_GITHUB_REPOS: Record<string, string> = {
 	"zombie-canyon": "dougkavanagh/zombie-canyon",
 	mathblaster: "dougkavanagh/mathblaster",
 	moneytimes: "dougkavanagh/moneytimes",
+	graphical: "dougkavanagh/graphical",
 };
 
 const DEFAULT_TRUSTED_EMAILS = ["dougkavanagh@gmail.com"];
