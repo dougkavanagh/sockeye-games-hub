@@ -64,8 +64,31 @@ export function HomePage({ onNavigate }: Props) {
 			</section>
 
 			<section className="mx-auto max-w-5xl px-5 pb-16">
-				<div className="mb-6 flex items-end justify-between gap-4">
-					<h2 className="font-display text-3xl text-ice-50">Games</h2>
+				<div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+					<div>
+						<h2 className="font-display text-3xl text-ice-50">Games</h2>
+						<p className="mt-1 text-sm text-ice-200/70">
+							Play free on the web —{" "}
+							<a
+								href="https://apps.apple.com/ca/app/doctor-you/id6813692744"
+								target="_blank"
+								rel="noreferrer"
+								className="text-sea-300 underline decoration-sea-300/40 underline-offset-2 hover:text-ice-50"
+							>
+								Doctor You
+							</a>{" "}
+							and{" "}
+							<a
+								href="https://apps.apple.com/ca/app/immunitd/id6826665889"
+								target="_blank"
+								rel="noreferrer"
+								className="text-sea-300 underline decoration-sea-300/40 underline-offset-2 hover:text-ice-50"
+							>
+								ImmuniTD
+							</a>{" "}
+							are also on the App Store.
+						</p>
+					</div>
 					<button
 						type="button"
 						onClick={() => onNavigate("games")}

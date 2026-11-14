@@ -6,6 +6,7 @@ export type GameListing = {
 	tagline: string;
 	status: "live" | "preview" | "soon";
 	href?: string;
+	appStoreHref?: string;
 	skills: string;
 	/** Wide header artwork, produced by `bun run generate:game-art`. */
 	art: string;
@@ -31,6 +32,7 @@ export const GAMES: GameListing[] = [
 			"You are both the patient and the doctor — read the case, order tests, choose treatment, live with the tradeoffs.",
 		status: "live",
 		href: "https://dryou.sockeyegames.org",
+		appStoreHref: "https://apps.apple.com/ca/app/doctor-you/id6813692744",
 		skills: "Biology, medicine, critical thinking",
 		art: "/images/games/dryou.webp",
 		accent: "#8fd3a6",
@@ -39,7 +41,7 @@ export const GAMES: GameListing[] = [
 		id: "peptidy",
 		title: "Peptidy",
 		tagline: "You choose the sequence. The forces choose the shape.",
-		status: "preview",
+		status: "live",
 		href: "https://peptidy.sockeyegames.org",
 		skills: "Biology, protein structure, chemistry",
 		art: "/images/games/peptidy.webp",
@@ -52,6 +54,7 @@ export const GAMES: GameListing[] = [
 			"Place immune cells like towers and fight pathogens through real anatomical sites in this biology-driven tower defense.",
 		status: "live",
 		href: "https://immunitd.sockeyegames.org",
+		appStoreHref: "https://apps.apple.com/ca/app/immunitd/id6826665889",
 		skills: "Biology, systems thinking, strategy",
 		art: "/images/games/immunitd.webp",
 		accent: "#d1525d",
