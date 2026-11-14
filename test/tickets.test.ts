@@ -22,6 +22,7 @@ test("known games map to their repos", () => {
 	expect(githubRepoForGameId("dryou")).toBe("dougkavanagh/dryou");
 	expect(githubRepoForGameId("peptidy")).toBe("dougkavanagh/peptidy");
 	expect(githubRepoForGameId("mathblaster")).toBe("dougkavanagh/mathblaster");
+	expect(githubRepoForGameId("moneytimes")).toBe("dougkavanagh/moneytimes");
 	for (const [id, repo] of Object.entries(GAME_GITHUB_REPOS)) {
 		expect(githubRepoForGameId(id)).toBe(repo);
 	}

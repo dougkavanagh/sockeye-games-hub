@@ -14,6 +14,7 @@ export const GAME_GITHUB_REPOS: Record<string, string> = {
 	"temple-of-the-morning-star": "dougkavanagh/temple-of-the-morning-star",
 	"zombie-canyon": "dougkavanagh/zombie-canyon",
 	mathblaster: "dougkavanagh/mathblaster",
+	moneytimes: "dougkavanagh/moneytimes",
 };
 
 const DEFAULT_TRUSTED_EMAILS = ["dougkavanagh@gmail.com"];

@@ -78,6 +78,17 @@ export const GAMES: GameListing[] = [
 		accent: "#3df0ff",
 	},
 	{
+		id: "moneytimes",
+		title: "MoneyTimes",
+		tagline:
+			"Complete the times table in shifting patterns — earn a ka-ching cent for every right answer.",
+		status: "preview",
+		href: "https://moneytimes.dougkavanagh.workers.dev",
+		skills: "Times tables, pattern recognition, mental math",
+		art: "/images/games/moneytimes.webp",
+		accent: "#f5b841",
+	},
+	{
 		id: "pharoahs-tomb",
 		title: "Pharoah's Tomb",
 		tagline:

@@ -85,6 +85,10 @@ const TASKS: ArtTask[] = [
 		slug: "mathblaster",
 		from: "scripts/art-sources/mathblaster.png",
 	},
+	{
+		slug: "moneytimes",
+		prompt: `${STYLE} A sleek retro-modern brass cash register and glowing cyan-and-emerald mechanical grid board on a warm workshop desk. Sparkling golden penny coins pop cheerfully out of the open cash drawer like little fireflies, catching warm sunlight. Crisp tactile buttons, playful sense of reward and math discovery, clean uncluttered composition.`,
+	},
 ];
 
 // Only the fal.ai-generated tasks need a key; imports from game repos don't.

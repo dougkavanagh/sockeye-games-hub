@@ -27,6 +27,7 @@ Each game's `client_id` is its game ID (the `id` field in `src/data/site.ts` on 
 | Temple of the Morning Star | `temple-of-the-morning-star` |
 | Zombie Canyon | `zombie-canyon` |
 | Mathblaster | `mathblaster` |
+| MoneyTimes | `moneytimes` |
 
 ## Endpoints
 
