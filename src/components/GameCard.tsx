@@ -31,26 +31,21 @@ export function GameCard({ game }: Props) {
 		"--accent-glow": `${game.accent}40`,
 	} as React.CSSProperties;
 
-	const titleEl = clickable ? (
-		<a
-			href={game.href}
-			target="_blank"
-			rel="noreferrer"
-			className="font-display text-2xl leading-tight text-ice-50 drop-shadow-[0_2px_8px_rgba(7,42,50,0.9)] after:absolute after:inset-0"
-		>
-			{game.title}
-		</a>
-	) : (
-		<span className="font-display text-2xl leading-tight text-ice-50 drop-shadow-[0_2px_8px_rgba(7,42,50,0.9)]">
-			{game.title}
-		</span>
-	);
-
 	return (
 		<div
 			style={accentVars}
 			className={clickable ? className : `${className} opacity-80`}
 		>
+			{clickable && (
+				<a
+					href={game.href}
+					target="_blank"
+					rel="noreferrer"
+					className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sea-300"
+				>
+					<span className="sr-only">Play {game.title}</span>
+				</a>
+			)}
 			<div className="relative aspect-[2/1] overflow-hidden bg-depth-950">
 				<img
 					src={game.art}
@@ -68,7 +63,9 @@ export function GameCard({ game }: Props) {
 					className="pointer-events-none absolute inset-x-0 bottom-0 h-px opacity-50"
 				/>
 				<div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5">
-					<h3 className="m-0">{titleEl}</h3>
+					<h3 className="m-0 font-display text-2xl leading-tight text-ice-50 drop-shadow-[0_2px_8px_rgba(7,42,50,0.9)]">
+						{game.title}
+					</h3>
 					<span
 						className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider backdrop-blur-sm ${STATUS_CLASS[game.status]}`}
 					>
@@ -92,7 +89,7 @@ export function GameCard({ game }: Props) {
 							href={game.appStoreHref}
 							target="_blank"
 							rel="noreferrer"
-							className="relative z-10 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-ice-200/20 bg-depth-950/80 px-2.5 py-1 text-[11px] font-semibold text-ice-100 transition hover:border-sea-300/60 hover:bg-sea-400/15"
+							className="relative z-20 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-ice-200/20 bg-depth-950/80 px-2.5 py-1 text-[11px] font-semibold text-ice-100 transition hover:border-sea-300/60 hover:bg-sea-400/15"
 						>
 							<svg
 								viewBox="0 0 14 17"
