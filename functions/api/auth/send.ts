@@ -6,9 +6,13 @@ import {
 	newId,
 	sha256Hex,
 } from "../../lib/http";
+import {
+	pendingLoginExpired,
+	sanitizeOidcReturn,
+} from "../../lib/pendingLogin";
 import type { PagesFn } from "../../lib/types";
 
-type Body = { email?: string; oidcReturn?: string };
+type Body = { email?: string; oidcReturn?: string; pendingId?: string };
 
 export const onRequestPost: PagesFn = async (context) => {
 	const { request, env } = context;
@@ -29,6 +33,31 @@ export const onRequestPost: PagesFn = async (context) => {
 		);
 	}
 
+	const pendingId = body.pendingId?.trim();
+	if (pendingId) {
+		const pending = await env.DB.prepare(
+			`SELECT id, consumed_at, expires_at FROM pending_login WHERE id = ?`,
+		)
+			.bind(pendingId)
+			.first<{
+				id: string;
+				consumed_at: string | null;
+				expires_at: string;
+			}>();
+		if (
+			!pending ||
+			pending.consumed_at ||
+			pendingLoginExpired(pending.expires_at)
+		) {
+			return json(
+				env,
+				request,
+				{ error: "This sign-in request is no longer waiting" },
+				{ status: 400 },
+			);
+		}
+	}
+
 	const token = newId() + newId().replace(/-/g, "");
 	const tokenHash = await sha256Hex(token);
 	const expiresAt = isoInMinutes(MAGIC_LINK_MINUTES);
@@ -40,15 +69,12 @@ export const onRequestPost: PagesFn = async (context) => {
 		.run();
 
 	let verifyUrl = `${hubOrigin(env, request)}/#/account?token=${encodeURIComponent(token)}`;
-	if (body.oidcReturn) {
-		// Sanitize: only allow URL-safe chars (alphanumeric + standard query string chars)
-		const safe = body.oidcReturn.replace(
-			/[^a-zA-Z0-9=&%+._~:/?#@!$'()*,-]/g,
-			"",
-		);
-		if (safe.length > 0 && safe.length <= 2000) {
-			verifyUrl += `&oidc_return=${encodeURIComponent(safe)}`;
-		}
+	const oidcReturn = sanitizeOidcReturn(body.oidcReturn);
+	if (oidcReturn) {
+		verifyUrl += `&oidc_return=${encodeURIComponent(oidcReturn)}`;
+	}
+	if (pendingId) {
+		verifyUrl += `&pending=${encodeURIComponent(pendingId)}`;
 	}
 
 	let emailed = false;
@@ -64,7 +90,7 @@ export const onRequestPost: PagesFn = async (context) => {
 				from,
 				to: [email],
 				subject: "Sign in to Sockeye Games",
-				text: `Sign in to Sockeye Games:\n\n${verifyUrl}\n\nThis link expires in ${MAGIC_LINK_MINUTES} minutes. If you did not request it, ignore this email.`,
+				text: `Sign in to Sockeye Games:\n\n${verifyUrl}\n\nThis link expires in ${MAGIC_LINK_MINUTES} minutes. If a child's device is waiting, open this link on your phone, sign in, choose who is playing, and approve. The child's device will continue on its own.\n\nIf you did not request it, ignore this email.`,
 			}),
 		});
 		emailed = res.ok;

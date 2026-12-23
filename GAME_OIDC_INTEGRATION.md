@@ -7,7 +7,7 @@ This guide explains how a Sockeye game integrates with the hub for authenticated
 The hub (`https://sockeyegames.org`) is the OIDC Identity Provider (IDP). Your game is a pre-registered public client. The flow is:
 
 1. Your game initiates sign-in by redirecting the user to the hub's authorize endpoint.
-2. The parent signs in on the hub (magic-link email).
+2. The parent signs in on the hub (magic-link email). The child's device can wait while the parent opens that email on another phone; after the parent approves, the waiting device receives the session and continues.
 3. The hub redirects back to your game with an authorization code.
 4. Your game exchanges the code for an access token.
 5. Your game calls the save endpoint with the access token.

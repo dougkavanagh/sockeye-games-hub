@@ -2,6 +2,8 @@ import { type FormEvent, useEffect, useState } from "react";
 import { TicketForm } from "@/components/TicketForm";
 import type { PageId } from "@/data/site";
 import {
+	approvePendingLogin,
+	createPendingLogin,
 	createProfile,
 	deleteAccount,
 	fetchMe,
@@ -9,12 +11,63 @@ import {
 	logout,
 	type MeResponse,
 	passwordLogin,
+	pollPendingLogin,
 	savePublicName,
 	selectProfile,
 	sendMagicLink,
 	verifyMagicLink,
 } from "@/lib/api";
-import { accountTokenFromUrl, oidcReturnFromUrl } from "@/lib/routing";
+import {
+	accountTokenFromUrl,
+	oidcReturnFromUrl,
+	pendingIdFromUrl,
+} from "@/lib/routing";
+
+const PENDING_POLL_KEY = "sockeye.pending.poll";
+const PENDING_ID_KEY = "sockeye.pending.id";
+
+function readPendingWait(): { pendingId: string; pollToken: string } | null {
+	try {
+		const pendingId = sessionStorage.getItem(PENDING_ID_KEY);
+		const pollToken = sessionStorage.getItem(PENDING_POLL_KEY);
+		if (pendingId && pollToken) return { pendingId, pollToken };
+	} catch {
+		// Private mode can block sessionStorage; the parent can still open the link here.
+	}
+	return null;
+}
+
+function writePendingWait(pendingId: string, pollToken: string): void {
+	try {
+		sessionStorage.setItem(PENDING_ID_KEY, pendingId);
+		sessionStorage.setItem(PENDING_POLL_KEY, pollToken);
+	} catch {
+		// Waiting still works if the parent opens the link on this device.
+	}
+}
+
+function clearPendingWait(): void {
+	try {
+		sessionStorage.removeItem(PENDING_ID_KEY);
+		sessionStorage.removeItem(PENDING_POLL_KEY);
+	} catch {
+		// Ignore.
+	}
+}
+
+function replaceAccountHash(pendingId?: string | null): void {
+	const params = new URLSearchParams();
+	const oidcReturn = oidcReturnFromUrl();
+	if (oidcReturn) params.set("oidc_return", oidcReturn);
+	if (pendingId) params.set("pending", pendingId);
+	const query = params.toString();
+	window.location.hash = query ? `#/account?${query}` : "#/account";
+}
+
+function isParentApproveDevice(pendingId: string | null): boolean {
+	if (!pendingId) return false;
+	return readPendingWait()?.pendingId !== pendingId;
+}
 
 type Props = {
 	onNavigate: (page: PageId) => void;
@@ -31,6 +84,10 @@ export function AccountPage({ onNavigate }: Props) {
 	const [publicName, setPublicName] = useState("");
 	const [justSignedIn, setJustSignedIn] = useState(false);
 	const [deleteArmed, setDeleteArmed] = useState(false);
+	const [waitingForParent, setWaitingForParent] = useState(
+		() => readPendingWait() !== null,
+	);
+	const [handoffApproved, setHandoffApproved] = useState(false);
 
 	const refresh = async () => {
 		const next = await fetchMe();
@@ -44,25 +101,92 @@ export function AccountPage({ onNavigate }: Props) {
 	}, []);
 
 	useEffect(() => {
-		const token = accountTokenFromUrl();
-		if (!token) return;
-		setBusy(true);
-		verifyMagicLink(token)
-			.then(async () => {
-				const oidcReturn = oidcReturnFromUrl();
-				if (oidcReturn) {
-					// Complete the OIDC flow: redirect to authorize endpoint (now with session cookie set)
-					window.location.href = `/api/oidc/authorize?${oidcReturn}`;
+		const verifyFromHash = () => {
+			const token = accountTokenFromUrl();
+			if (!token) return;
+			const pendingId = pendingIdFromUrl();
+			setBusy(true);
+			verifyMagicLink(token)
+				.then(async () => {
+					if (isParentApproveDevice(pendingId)) {
+						// Parent opened the link on their own device. Keep this page
+						// signed in so they can approve, and leave the child's device waiting.
+						replaceAccountHash(pendingId);
+						setStatus(
+							"Signed in. Choose who is playing, then approve the child's device.",
+						);
+						setMe(await fetchMe());
+						return;
+					}
+					if (pendingId) {
+						try {
+							await approvePendingLogin(pendingId);
+						} catch {
+							// Profile may still need selecting; the signed-in page can approve.
+						}
+					}
+					const oidcReturn = oidcReturnFromUrl();
+					if (oidcReturn) {
+						window.location.href = `/api/oidc/authorize?${oidcReturn}`;
+						return;
+					}
+					window.location.hash = "#/account";
+					setStatus("Signed in.");
+					setJustSignedIn(true);
+					setMe(await fetchMe());
+				})
+				.catch((err: Error) => setError(err.message))
+				.finally(() => setBusy(false));
+		};
+		verifyFromHash();
+		window.addEventListener("hashchange", verifyFromHash);
+		return () => window.removeEventListener("hashchange", verifyFromHash);
+	}, []);
+
+	useEffect(() => {
+		if (!waitingForParent) return;
+		const waiter = readPendingWait();
+		if (!waiter) {
+			setWaitingForParent(false);
+			return;
+		}
+		let cancelled = false;
+		const tick = async () => {
+			try {
+				const result = await pollPendingLogin(waiter.pollToken);
+				if (cancelled) return;
+				if (result.status === "approved") {
+					clearPendingWait();
+					setWaitingForParent(false);
+					const oidcReturn = result.oidcReturn ?? oidcReturnFromUrl();
+					if (oidcReturn) {
+						window.location.href = `/api/oidc/authorize?${oidcReturn}`;
+						return;
+					}
+					window.location.hash = "#/account";
+					setStatus("Signed in.");
+					setJustSignedIn(true);
+					setMe(await fetchMe());
 					return;
 				}
-				window.location.hash = "#/account";
-				setStatus("Signed in.");
-				setJustSignedIn(true);
-				setMe(await fetchMe());
-			})
-			.catch((err: Error) => setError(err.message))
-			.finally(() => setBusy(false));
-	}, []);
+				if (result.status === "expired" || result.status === "consumed") {
+					clearPendingWait();
+					setWaitingForParent(false);
+					setError("That sign-in request expired. Send a new link.");
+				}
+			} catch {
+				// Keep waiting; a transient poll failure should not cancel the handoff.
+			}
+		};
+		void tick();
+		const timer = window.setInterval(() => {
+			void tick();
+		}, 2000);
+		return () => {
+			cancelled = true;
+			window.clearInterval(timer);
+		};
+	}, [waitingForParent]);
 
 	const onSend = async (e: FormEvent) => {
 		e.preventDefault();
@@ -71,13 +195,22 @@ export function AccountPage({ onNavigate }: Props) {
 		setStatus(null);
 		try {
 			const oidcReturn = oidcReturnFromUrl();
-			const res = await sendMagicLink(email, oidcReturn ?? undefined);
+			const pending = await createPendingLogin(oidcReturn ?? undefined);
+			writePendingWait(pending.pendingId, pending.pollToken);
+			const res = await sendMagicLink(
+				email,
+				oidcReturn ?? undefined,
+				pending.pendingId,
+			);
+			setWaitingForParent(true);
 			if (res.devVerifyUrl) {
 				setStatus(
-					`Dev mode: magic link ready — open ${res.devVerifyUrl} (also logged on the server).`,
+					`Dev mode: magic link ready — open ${res.devVerifyUrl} (also logged on the server). This screen will continue after the link is approved.`,
 				);
 			} else {
-				setStatus("Check your email for a sign-in link.");
+				setStatus(
+					"Check the parent email. Open the link on this device or on the parent's phone. This screen continues once the sign-in is approved.",
+				);
 			}
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Something went wrong");
@@ -86,8 +219,16 @@ export function AccountPage({ onNavigate }: Props) {
 		}
 	};
 
-	const finishSignIn = async () => {
-		const oidcReturn = oidcReturnFromUrl();
+	const finishSignIn = async (oidcReturn = oidcReturnFromUrl()) => {
+		const pendingId = pendingIdFromUrl();
+		if (isParentApproveDevice(pendingId)) {
+			replaceAccountHash(pendingId);
+			setStatus(
+				"Signed in. Choose who is playing, then approve the child's device.",
+			);
+			setMe(await fetchMe());
+			return;
+		}
 		if (oidcReturn) {
 			window.location.href = `/api/oidc/authorize?${oidcReturn}`;
 			return;
@@ -96,6 +237,24 @@ export function AccountPage({ onNavigate }: Props) {
 		setStatus("Signed in.");
 		setJustSignedIn(true);
 		setMe(await fetchMe());
+	};
+
+	const onApproveHandoff = async () => {
+		const pendingId = pendingIdFromUrl();
+		if (!pendingId) return;
+		setBusy(true);
+		setError(null);
+		try {
+			await approvePendingLogin(pendingId);
+			setHandoffApproved(true);
+			setStatus(
+				"Approved. The child's device should continue on its own. You can close this page.",
+			);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Could not approve");
+		} finally {
+			setBusy(false);
+		}
 	};
 
 	const onPassword = async (e: FormEvent) => {
@@ -197,7 +356,8 @@ export function AccountPage({ onNavigate }: Props) {
 			<h1 className="font-display text-4xl text-ice-50 sm:text-5xl">Account</h1>
 			<p className="mt-3 text-ice-200/75">
 				Parent sign-in with a magic link. Optional: kids can keep playing
-				offline with local saves.
+				offline with local saves. If the child started sign-in on another
+				device, open the email here, choose who is playing, and approve.
 			</p>
 
 			{error && (
@@ -212,6 +372,12 @@ export function AccountPage({ onNavigate }: Props) {
 			)}
 
 			{!me && <p className="mt-8 text-sm text-ice-200/50">Loading session…</p>}
+
+			{me && !me.authenticated && waitingForParent && (
+				<p className="mt-6 text-sm text-ice-200/70">
+					Waiting for a parent to open the email and approve this device.
+				</p>
+			)}
 
 			{me && !me.authenticated && (
 				<div className="mt-8 space-y-8">
@@ -271,6 +437,30 @@ export function AccountPage({ onNavigate }: Props) {
 						className="shrink-0 rounded-lg bg-salmon-500 px-5 py-2.5 text-sm font-semibold text-ice-50 transition hover:bg-salmon-400"
 					>
 						Play now
+					</button>
+				</div>
+			)}
+
+			{me?.authenticated && pendingIdFromUrl() && !handoffApproved && (
+				<div className="mt-6 rounded-2xl border border-sea-400/30 bg-sea-400/10 p-5">
+					<p className="text-ice-50">
+						A child&apos;s device is waiting for this sign-in.
+					</p>
+					<p className="mt-2 text-sm text-ice-200/70">
+						Choose who is playing below, then approve. The child&apos;s device
+						will continue on its own.
+					</p>
+					<button
+						type="button"
+						disabled={busy || !me.activeProfileId}
+						onClick={() => {
+							void onApproveHandoff();
+						}}
+						className="mt-4 rounded-lg bg-salmon-500 px-5 py-2.5 text-sm font-semibold text-ice-50 transition hover:bg-salmon-400 disabled:opacity-60"
+					>
+						{me.activeProfileId
+							? "Approve child's device"
+							: "Select a kid profile first"}
 					</button>
 				</div>
 			)}

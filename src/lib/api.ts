@@ -57,14 +57,52 @@ export function fetchMe(): Promise<MeResponse> {
 	});
 }
 
-export function sendMagicLink(email: string, oidcReturn?: string) {
+export function sendMagicLink(
+	email: string,
+	oidcReturn?: string,
+	pendingId?: string,
+) {
 	return api<{ ok: true; emailed: boolean; devVerifyUrl?: string }>(
 		"/api/auth/send",
 		{
 			method: "POST",
-			body: JSON.stringify({ email, ...(oidcReturn ? { oidcReturn } : {}) }),
+			body: JSON.stringify({
+				email,
+				...(oidcReturn ? { oidcReturn } : {}),
+				...(pendingId ? { pendingId } : {}),
+			}),
 		},
 	);
+}
+
+export function createPendingLogin(oidcReturn?: string) {
+	return api<{
+		ok: true;
+		pendingId: string;
+		pollToken: string;
+		expiresAt: string;
+	}>("/api/auth/pending", {
+		method: "POST",
+		body: JSON.stringify(oidcReturn ? { oidcReturn } : {}),
+	});
+}
+
+export function pollPendingLogin(pollToken: string) {
+	return api<{
+		status: "pending" | "approved" | "expired" | "consumed";
+		email?: string;
+		oidcReturn?: string | null;
+	}>("/api/auth/pending/poll", {
+		method: "POST",
+		body: JSON.stringify({ pollToken }),
+	});
+}
+
+export function approvePendingLogin(pendingId: string) {
+	return api<{ ok: true }>("/api/auth/pending/approve", {
+		method: "POST",
+		body: JSON.stringify({ pendingId }),
+	});
 }
 
 export function verifyMagicLink(token: string) {
